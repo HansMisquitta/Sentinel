@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTINEL — Tactical Air Defense Console v3.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#080c10;--bg2:#0d1318;--bg3:#111820;--panel:#0a1017;
+    --border:rgba(0,200,160,0.15);--border2:rgba(0,200,160,0.3);
+    --green:#00c8a0;--green-dim:rgba(0,200,160,0.12);--green-glow:rgba(0,200,160,0.4);
+    --amber:#f0a020;--amber-dim:rgba(240,160,32,0.15);
+    --red:#e03030;--red-dim:rgba(224,48,48,0.15);--red-glow:rgba(224,48,48,0.5);
+    --blue:#4090ff;--blue-dim:rgba(64,144,255,0.12);
+    --purple:#a060ff;--purple-dim:rgba(160,96,255,0.15);--purple-glow:rgba(160,96,255,0.4);
+    --text:#c8ddd8;--text-dim:#5a7870;--text-muted:#3a5048;
+    --mono:'Share Tech Mono',monospace;--head:'Orbitron',sans-serif;--body:'Rajdhani',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);pointer-events:none;z-index:1000;}
+  body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,200,160,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,160,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:20px;}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+  .logo{font-family:var(--head);font-size:20px;font-weight:900;letter-spacing:0.12em;color:var(--green);text-shadow:0 0 20px var(--green-glow);}
+  .logo span{color:var(--text-dim);font-weight:400;font-size:11px;display:block;letter-spacing:0.18em;margin-top:2px;}
+  .header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .sys-status{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--text-dim);}
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.4s ease-in-out infinite;}
+  .pulse.paused{background:var(--amber);animation:none;}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 4px var(--green-glow);}50%{opacity:0.4;box-shadow:none;}}
+  .clock-display{font-family:var(--mono);font-size:11px;color:var(--text-dim);}
+
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:4px;}
+  .tb-btn{padding:6px 14px;background:transparent;border:1px solid var(--border2);border-radius:3px;color:var(--text-dim);font-family:var(--mono);font-size:11px;cursor:pointer;letter-spacing:0.08em;transition:all 0.2s;white-space:nowrap;}
+  .tb-btn:hover{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .tb-btn.active{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+  .tb-btn.danger{border-color:rgba(224,48,48,0.4);color:var(--red);}
+  .tb-btn.danger:hover{background:var(--red-dim);}
+  .tb-sep{width:1px;height:24px;background:var(--border);margin:0 4px;}
+  .tb-label{font-family:var(--mono);font-size:10px;color:var(--text-muted);white-space:nowrap;}
+  .tb-select{padding:5px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:3px;color:var(--text-dim);font-family:var(--mono);font-size:11px;cursor:pointer;}
+  .tb-select:focus{outline:none;border-color:var(--green);}
+  .speed-wrap{display:flex;align-items:center;gap:8px;}
+  input[type=range].speed-slider{width:90px;height:4px;accent-color:var(--green);cursor:pointer;}
+
+  .main-grid{display:grid;grid-template-columns:260px 1fr;gap:14px;}
+  .right-col{display:flex;flex-direction:column;gap:14px;}
+
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:14px;position:relative;}
+  .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);opacity:0.4;}
+  .panel-title{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:0.2em;color:var(--text-dim);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .panel-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .input-group{display:flex;flex-direction:column;gap:2px;}
+  .input-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid transparent;border-radius:3px;transition:all 0.2s;}
+  .input-row:hover{border-color:var(--border);background:rgba(0,200,160,0.03);}
+  .input-row.active{border-color:var(--border2);background:var(--green-dim);}
+  .input-row.active-iff{border-color:rgba(224,48,48,0.3);background:var(--red-dim);}
+  .input-info{display:flex;flex-direction:column;}
+  .input-sig{font-family:var(--mono);font-size:12px;color:var(--green);}
+  .input-row.active-iff .input-sig{color:var(--red);}
+  .input-name{font-size:11px;color:var(--text-dim);margin-top:1px;}
+  .toggle{position:relative;width:42px;height:22px;flex-shrink:0;}
+  .toggle input{opacity:0;width:0;height:0;}
+  .track{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--border2);border-radius:11px;cursor:pointer;transition:all 0.25s;}
+  .track::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:var(--text-muted);border-radius:50%;transition:all 0.25s;}
+  input:checked+.track{background:var(--green-dim);border-color:var(--green);}
+  input:checked+.track::before{transform:translateX(20px);background:var(--green);box-shadow:0 0 8px var(--green-glow);}
+  .toggle.iff input:checked+.track{background:var(--red-dim);border-color:var(--red);}
+  .toggle.iff input:checked+.track::before{background:var(--red);box-shadow:0 0 8px var(--red-glow);}
+  .reset-btn{width:100%;margin-top:10px;padding:8px;background:transparent;border:1px solid var(--border2);border-radius:3px;color:var(--text-dim);font-family:var(--mono);font-size:11px;cursor:pointer;letter-spacing:0.1em;transition:all 0.2s;}
+  .reset-btn:hover{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+
+  .threat-display{display:flex;gap:14px;align-items:flex-start;}
+  .threat-level-big{font-family:var(--head);font-size:32px;font-weight:900;letter-spacing:0.06em;line-height:1;transition:color 0.3s;min-width:110px;}
+  .threat-sub{font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-top:4px;}
+  .threat-bars{flex:1;display:flex;flex-direction:column;gap:6px;margin-top:4px;}
+  .tbar-row{display:flex;align-items:center;gap:8px;}
+  .tbar-label{font-family:var(--mono);font-size:10px;color:var(--text-muted);width:26px;}
+  .tbar{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+  .tbar-fill{height:100%;border-radius:2px;transition:width 0.4s ease;}
+  .tbar-val{font-family:var(--mono);font-size:10px;color:var(--text-dim);width:12px;text-align:right;}
+
+  /* 6-card output grid */
+  .output-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .out-card{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;transition:all 0.3s;}
+  .out-card.active-green{border-color:var(--green);background:var(--green-dim);}
+  .out-card.active-red{border-color:var(--red);background:var(--red-dim);box-shadow:0 0 16px rgba(224,48,48,0.15);}
+  .out-card.active-amber{border-color:var(--amber);background:var(--amber-dim);}
+  .out-card.active-purple{border-color:var(--purple);background:var(--purple-dim);box-shadow:0 0 16px rgba(160,96,255,0.15);}
+  .out-name{font-family:var(--mono);font-size:10px;color:var(--text-dim);}
+  .out-val{font-family:var(--head);font-size:18px;font-weight:700;color:var(--text-muted);transition:color 0.3s;}
+  .out-card.active-green .out-val{color:var(--green);text-shadow:0 0 10px var(--green-glow);}
+  .out-card.active-red .out-val{color:var(--red);text-shadow:0 0 10px var(--red-glow);}
+  .out-card.active-amber .out-val{color:var(--amber);}
+  .out-card.active-purple .out-val{color:var(--purple);text-shadow:0 0 10px var(--purple-glow);}
+  .out-sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);}
+
+  /* Missile stock pips */
+  .stock-row{display:flex;align-items:center;gap:6px;margin-top:8px;padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;}
+  .stock-label{font-family:var(--mono);font-size:10px;color:var(--text-muted);flex-shrink:0;}
+  .stock-pips{display:flex;gap:4px;flex:1;}
+  .pip{width:16px;height:16px;border-radius:2px;border:1px solid var(--border);background:var(--bg2);transition:all 0.3s;}
+  .pip.loaded{background:var(--green);border-color:var(--green);box-shadow:0 0 5px var(--green-glow);}
+  .pip.empty{background:var(--red-dim);border-color:rgba(224,48,48,0.3);}
+  .stock-count{font-family:var(--mono);font-size:11px;color:var(--text-dim);flex-shrink:0;}
+  .reload-badge{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:2px;background:var(--red-dim);border:1px solid var(--red);color:var(--red);animation:rblink 0.8s ease infinite alternate;display:none;}
+  .reload-badge.show{display:inline;}
+  @keyframes rblink{from{opacity:1;}to{opacity:0.3;}}
+
+  /* Sector alarm */
+  .sector-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;}
+  .sector-card{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text-muted);transition:all 0.3s;}
+  .sector-card.active{border-color:var(--amber);background:var(--amber-dim);color:var(--amber);}
+  .sector-dot{width:7px;height:7px;border-radius:50%;background:var(--text-muted);border:1px solid var(--border);transition:all 0.3s;}
+  .sector-card.active .sector-dot{background:var(--amber);border-color:var(--amber);box-shadow:0 0 6px rgba(240,160,32,0.6);}
+  .sector-note{font-family:var(--mono);font-size:9px;color:var(--text-muted);margin-top:6px;}
+
+  .fsm-pipeline{display:flex;align-items:center;gap:0;margin-bottom:10px;}
+  .fsm-node{flex:1;text-align:center;padding:8px 2px 6px;font-family:var(--mono);font-size:10px;color:var(--text-muted);background:var(--bg3);border:1px solid var(--border);position:relative;transition:all 0.3s;letter-spacing:0.04em;}
+  .fsm-node:not(:last-child)::after{content:'▶';position:absolute;right:-8px;top:50%;transform:translateY(-50%);font-size:8px;color:var(--text-muted);z-index:2;}
+  .fsm-node:first-child{border-radius:3px 0 0 3px;}
+  .fsm-node:last-child{border-radius:0 3px 3px 0;}
+  .fsm-node .node-num{font-size:8px;color:var(--text-muted);margin-bottom:2px;}
+  .fsm-node.s-idle{background:var(--bg3);border-color:var(--border2);color:var(--text-dim);}
+  .fsm-node.s-active{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+  .fsm-node.s-warning{background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+  .fsm-node.s-engage{background:var(--red-dim);border-color:var(--red);color:var(--red);animation:engflash 0.3s ease;}
+  .fsm-node.s-jammer{background:var(--purple-dim);border-color:var(--purple);color:var(--purple);animation:jamflash 0.4s ease;}
+  .fsm-node.s-intercept{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+  @keyframes engflash{0%{box-shadow:0 0 24px var(--red-glow);}100%{box-shadow:none;}}
+  @keyframes jamflash{0%{box-shadow:0 0 24px var(--purple-glow);}100%{box-shadow:none;}}
+
+  .timer-section{margin-top:6px;}
+  .timer-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+  .timer-label{font-family:var(--mono);font-size:10px;color:var(--text-muted);}
+  .timer-count{font-family:var(--mono);font-size:10px;color:var(--text-dim);}
+  .timer-track{height:5px;background:var(--bg3);border:1px solid var(--border);border-radius:1px;overflow:hidden;}
+  .timer-bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:1px;transition:width 0.1s linear;}
+  .timer-bar-fill.full{background:var(--red);}
+
+  .radar-wrap{display:flex;justify-content:center;align-items:center;padding:8px 0;}
+  canvas#radar{border-radius:50%;}
+
+  .targets-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .target-card{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:10px;transition:all 0.3s;}
+  .target-card.tgt-selected{border-color:var(--green);}
+  .target-card.tgt-threat{border-color:var(--amber);}
+  .target-card.tgt-high{border-color:var(--red);box-shadow:0 0 12px rgba(224,48,48,0.1);}
+  .target-card.tgt-engaging{border-color:var(--red);background:var(--red-dim);animation:tpulse 0.6s ease infinite alternate;}
+  .target-card.tgt-jammer{border-color:var(--purple);background:var(--purple-dim);animation:jpulse 0.6s ease infinite alternate;}
+  @keyframes tpulse{from{box-shadow:0 0 6px var(--red-glow);}to{box-shadow:0 0 18px var(--red-glow);}}
+  @keyframes jpulse{from{box-shadow:0 0 6px var(--purple-glow);}to{box-shadow:0 0 18px var(--purple-glow);}}
+  .tgt-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .tgt-id{font-family:var(--head);font-size:12px;font-weight:700;color:var(--text-dim);letter-spacing:0.1em;}
+  .tgt-selected .tgt-id{color:var(--green);}
+  .tgt-badges{display:flex;gap:3px;align-items:center;}
+  .tgt-badge{font-family:var(--mono);font-size:9px;padding:2px 5px;border-radius:2px;background:var(--bg2);border:1px solid var(--border);color:var(--text-muted);}
+  .tgt-badge.b-low{background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+  .tgt-badge.b-med{background:rgba(224,120,0,0.15);border-color:#e07800;color:#e07800;}
+  .tgt-badge.b-high{background:var(--red-dim);border-color:var(--red);color:var(--red);}
+  .tgt-badge.b-jam{background:var(--purple-dim);border-color:var(--purple);color:var(--purple);}
+  .tgt-toggles{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:6px;}
+  .tgt-bit{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:var(--bg2);border:1px solid transparent;border-radius:2px;font-family:var(--mono);font-size:10px;color:var(--text-muted);cursor:pointer;transition:all 0.15s;user-select:none;}
+  .tgt-bit:hover{border-color:var(--border2);color:var(--text-dim);}
+  .tgt-bit.on{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+  .tgt-bit.on-iff{background:var(--red-dim);border-color:var(--red);color:var(--red);}
+  .tgt-score-bar{height:3px;background:var(--bg2);border-radius:1px;overflow:hidden;margin:4px 0;}
+  .tgt-score-fill{height:100%;border-radius:1px;transition:width 0.4s;}
+  .tgt-score-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);display:flex;justify-content:space-between;}
+  .tgt-engage-count{font-family:var(--mono);font-size:9px;color:var(--text-muted);margin-top:4px;display:flex;justify-content:space-between;}
+  .tgt-engage-count span{color:var(--green);}
+
+  .priority-row{display:flex;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px;transition:background 0.2s;gap:6px;}
+  .priority-row:last-child{border-bottom:none;}
+  .priority-row.p-active{background:var(--red-dim);}
+  .priority-row.p-jammer{background:var(--purple-dim);}
+  .pr-rank{color:var(--text-muted);width:18px;flex-shrink:0;}
+  .pr-id{color:var(--text-dim);flex-shrink:0;}
+  .pr-score{color:var(--amber);flex-shrink:0;}
+  .pr-tl{color:var(--text-muted);font-size:10px;flex:1;}
+  .pr-state{color:var(--text-muted);font-size:10px;flex-shrink:0;}
+  .pr-engage{color:var(--red);font-weight:700;flex-shrink:0;}
+  .pr-jammer{color:var(--purple);font-weight:700;flex-shrink:0;}
+  .pr-count{color:var(--green);font-size:10px;flex-shrink:0;}
+
+  .expr-panel{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:10px 12px;font-family:var(--mono);font-size:11px;color:var(--text-dim);line-height:1.9;}
+  .expr-hi{color:var(--green);}
+  .expr-dim{color:var(--text-muted);}
+  .divider{width:100%;height:1px;background:var(--border);margin:6px 0;}
+
+  .log-panel{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:8px 12px;height:150px;overflow-y:auto;font-family:var(--mono);font-size:11px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+  .log-panel::-webkit-scrollbar{width:3px;}
+  .log-panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+  .log-line{padding:1px 0;line-height:1.7;}
+  .log-line .ts{color:var(--text-muted);margin-right:8px;}
+  .log-line .msg{color:var(--text-dim);}
+  .log-line.l-info .msg{color:var(--blue);}
+  .log-line.l-warn .msg{color:var(--amber);}
+  .log-line.l-danger .msg{color:var(--red);}
+  .log-line.l-success .msg{color:var(--green);}
+  .log-line.l-purple .msg{color:var(--purple);}
+
+  /* 6-stat top bar */
+  .stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px;}
+  .stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:8px 10px;}
+  .stat-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);margin-bottom:4px;letter-spacing:0.08em;}
+  .stat-val{font-family:var(--head);font-size:18px;font-weight:700;color:var(--text-dim);}
+  .stat-val.green{color:var(--green);}
+  .stat-val.red{color:var(--red);}
+  .stat-val.amber{color:var(--amber);}
+  .stat-val.purple{color:var(--purple);}
+
+  @media(max-width:1050px){
+    .main-grid{grid-template-columns:1fr;}
+    .targets-grid{grid-template-columns:1fr 1fr;}
+    .stats-row{grid-template-columns:repeat(3,1fr);}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">SENTINEL <span>TACTICAL AIR DEFENSE MANAGEMENT SYSTEM · v3.1</span></div>
+    <div class="header-right">
+      <div class="sys-status"><div class="pulse" id="pulse-dot"></div><span id="sys-state-hdr">SYSTEM ONLINE</span></div>
+      <div class="clock-display" id="clock-hdr">T+0000</div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button class="tb-btn" id="pause-btn" onclick="togglePause()">&#9208; PAUSE</button>
+    <div class="tb-sep"></div>
+    <div class="speed-wrap">
+      <span class="tb-label">CLOCK:</span>
+      <input type="range" class="speed-slider" id="speed-slider" min="1" max="5" step="1" value="3" oninput="updateSpeed(this.value)">
+      <span class="tb-label" id="speed-label">NORMAL</span>
+    </div>
+    <div class="tb-sep"></div>
+    <span class="tb-label">SCENARIO:</span>
+    <select class="tb-select" id="scenario-select" onchange="loadScenario(this.value)">
+      <option value="">-- select --</option>
+      <option value="friendly">Friendly fly-by</option>
+      <option value="retreat">Foe retreat</option>
+      <option value="engage">Full engagement</option>
+      <option value="stock_out">Stock depletion + Jammer</option>
+      <option value="multi">Multi-target threat</option>
+      <option value="salvo">Salvo attack</option>
+    </select>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" onclick="exportLog()">&#11015; EXPORT LOG</button>
+    <button class="tb-btn danger" onclick="hardReset()">&#10227; RESET</button>
+  </div>
+
+  <!-- 6 stat cards matching all new VHDL outputs -->
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">ENGAGEMENTS</div><div class="stat-val green" id="stat-eng">0</div></div>
+    <div class="stat-card"><div class="stat-label">JAMMER FIRES</div><div class="stat-val purple" id="stat-jam">0</div></div>
+    <div class="stat-card"><div class="stat-label">ACTIVE THREATS</div><div class="stat-val amber" id="stat-thr">0</div></div>
+    <div class="stat-card"><div class="stat-label">MISSILE STOCK</div><div class="stat-val green" id="stat-stock">5</div></div>
+    <div class="stat-card"><div class="stat-label">RELOAD_REQ</div><div class="stat-val" id="stat-reload">NO</div></div>
+    <div class="stat-card"><div class="stat-label">UPTIME CYCLES</div><div class="stat-val" id="stat-uptime">0</div></div>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- LEFT COLUMN -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <div class="panel">
+        <div class="panel-title">Primary Channel · TGT-1</div>
+        <div class="input-group">
+          <div class="input-row" id="row-A">
+            <div class="input-info"><div class="input-sig">A — IN_RANGE</div><div class="input-name">Within intercept zone</div></div>
+            <label class="toggle"><input type="checkbox" id="sw-A"><span class="track"></span></label>
+          </div>
+          <div class="input-row" id="row-B">
+            <div class="input-info"><div class="input-sig">B — HIGH_SPEED</div><div class="input-name">Threatening velocity</div></div>
+            <label class="toggle"><input type="checkbox" id="sw-B"><span class="track"></span></label>
+          </div>
+          <div class="input-row" id="row-C">
+            <div class="input-info"><div class="input-sig">C — LOCKED</div><div class="input-name">Radar lock confirmed</div></div>
+            <label class="toggle"><input type="checkbox" id="sw-C"><span class="track"></span></label>
+          </div>
+          <div class="input-row" id="row-D">
+            <div class="input-info"><div class="input-sig">D — IFF</div><div class="input-name">0=Friendly · 1=Foe</div></div>
+            <label class="toggle iff"><input type="checkbox" id="sw-D"><span class="track"></span></label>
+          </div>
+        </div>
+        <button class="reset-btn" onclick="hardReset()">&#10227; RESET ALL SYSTEMS</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Boolean Engine</div>
+        <div class="expr-panel">
+          <div><span class="expr-dim">TL1 =</span> D&#183;(AB+BC+AC)</div>
+          <div><span class="expr-dim">TL0 =</span> D&#183;(A&#8853;B&#8853;C)</div>
+          <div class="divider"></div>
+          <div id="expr-eval" class="expr-hi">-- awaiting input --</div>
+        </div>
+      </div>
+
+      <!-- SECTOR ALARM — new VHDL output ALARM_SECTOR[N,E,S,W] -->
+      <div class="panel">
+        <div class="panel-title">Sector Alarm · ALARM_SECTOR</div>
+        <div class="sector-grid">
+          <div class="sector-card" id="sec-N"><span>NORTH [3]</span><div class="sector-dot" id="dot-N"></div></div>
+          <div class="sector-card" id="sec-E"><span>EAST [2]</span><div class="sector-dot" id="dot-E"></div></div>
+          <div class="sector-card" id="sec-S"><span>SOUTH [1]</span><div class="sector-dot" id="dot-S"></div></div>
+          <div class="sector-card" id="sec-W"><span>WEST [0]</span><div class="sector-dot" id="dot-W"></div></div>
+        </div>
+        <div class="sector-note">Active only when RELOAD_REQ=1 and alarm=1</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Radar Sweep</div>
+        <div class="radar-wrap"><canvas id="radar" width="220" height="220"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Priority Queue</div>
+        <div id="priority-list"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+      <div class="panel">
+        <div class="panel-title">Threat Assessment · Primary</div>
+        <div class="threat-display">
+          <div>
+            <div class="threat-level-big" id="threat-name" style="color:var(--text-muted)">NONE</div>
+            <div class="threat-sub" id="threat-bits">TL1=0 · TL0=0 · ALARM=0</div>
+          </div>
+          <div class="threat-bars">
+            <div class="tbar-row"><div class="tbar-label">TL1</div><div class="tbar"><div class="tbar-fill" id="tl1-bar" style="width:0%;background:var(--red)"></div></div><div class="tbar-val" id="tl1-v">0</div></div>
+            <div class="tbar-row"><div class="tbar-label">TL0</div><div class="tbar"><div class="tbar-fill" id="tl0-bar" style="width:0%;background:var(--amber)"></div></div><div class="tbar-val" id="tl0-v">0</div></div>
+            <div class="tbar-row"><div class="tbar-label">ALM</div><div class="tbar"><div class="tbar-fill" id="alm-bar" style="width:0%;background:var(--green)"></div></div><div class="tbar-val" id="alm-v">0</div></div>
+          </div>
+        </div>
+        <div style="height:10px;"></div>
+        <!-- 6 output cards: TL1, TL0, ENGAGE, JAMMER, RELOAD_REQ, stock_out -->
+        <div class="output-grid">
+          <div class="out-card" id="out-tl1"><div class="out-name">TL1 / ALARM</div><div class="out-val" id="ov-tl1">0</div></div>
+          <div class="out-card" id="out-tl0"><div class="out-name">TL0 STATUS</div><div class="out-val" id="ov-tl0">0</div></div>
+          <div class="out-card" id="out-eng"><div class="out-name">ENGAGE</div><div class="out-val" id="ov-eng">0</div><div class="out-sub" id="ov-eng-count">total: 0</div></div>
+          <div class="out-card" id="out-jam"><div class="out-name">JAMMER</div><div class="out-val" id="ov-jam">0</div><div class="out-sub">fires when stock=0</div></div>
+          <div class="out-card" id="out-reload"><div class="out-name">RELOAD_REQ</div><div class="out-val" id="ov-reload">0</div></div>
+          <div class="out-card" id="out-stock"><div class="out-name">STOCK_OUT</div><div class="out-val" id="ov-stock">5</div></div>
+        </div>
+        <!-- Missile pip row -->
+        <div class="stock-row">
+          <div class="stock-label">MISSILES</div>
+          <div class="stock-pips" id="stock-pips"></div>
+          <div class="stock-count" id="stock-count-txt">5/5</div>
+          <div class="reload-badge" id="reload-badge">&#9888; RELOAD</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">FSM State Machine · Primary</div>
+        <div class="fsm-pipeline">
+          <div class="fsm-node" id="fsm-IDLE"><div class="node-num">S0</div>IDLE</div>
+          <div class="fsm-node" id="fsm-TRACKING"><div class="node-num">S1</div>TRACKING</div>
+          <div class="fsm-node" id="fsm-WARNING"><div class="node-num">S2</div>WARNING</div>
+          <div class="fsm-node" id="fsm-ENGAGE"><div class="node-num">S3</div>ENGAGE</div>
+          <div class="fsm-node" id="fsm-INTERCEPT"><div class="node-num">S4</div>INTERCEPT</div>
+        </div>
+        <div class="timer-section">
+          <div class="timer-header">
+            <div class="timer-label">ENGAGEMENT TIMER</div>
+            <div class="timer-count" id="timer-txt">idle</div>
+          </div>
+          <div class="timer-track"><div class="timer-bar-fill" id="timer-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Multi-Target Tracking · Channels 1-4</div>
+        <div class="targets-grid" id="targets-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">UART Event Log</div>
+        <div class="log-panel" id="log-box"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──
+const TIMER_MAX = 60;
+const MISSILE_MAX = 5; // matches VHDL: missile_stock initial value
+const SPEED_MAP={1:300,2:180,3:110,4:55,5:22};
+const SPEED_LABELS={1:'SLOW',2:'REDUCED',3:'NORMAL',4:'FAST',5:'MAX'};
+// Sector mapping: bit[3]=N(CH3), bit[2]=E(CH2), bit[1]=S(CH1), bit[0]=W(CH0)
+// Matches testbench: CH3=North[15:12], CH2=East[11:8], CH1=South[7:4], CH0=West[3:0]
+const SECTOR_MAP={3:'N',2:'E',1:'S',0:'W'};
+const SECTOR_NAMES={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST'};
+
+let CLK_MS=110, paused=false, clockInterval=null;
+let tick=0, totalEngagements=0, totalJammerFires=0;
+let missileStock=MISSILE_MAX; // global shared — matches single missile_stock in VHDL
+
+// Primary FSM state
+let pState='IDLE', pCounter=0, pTimerDone=false;
+let pEngagePulse=false, pJammerPulse=false, pEngageCount=0;
+
+const NUM_TARGETS=4;
+let targets=makeTargets();
+function makeTargets(){
+  return Array.from({length:NUM_TARGETS},(_,i)=>({
+    A:0,B:0,C:0,D:0,
+    state:'IDLE',counter:0,timerDone:false,
+    engagePulse:false,jammerPulse:false,engageCount:0,
+    angle:(i*Math.PI/2)+Math.random()*0.4,
+    dist:0.4+Math.random()*0.35,
+  }));
+}
+
+// LOG
+let logQueue=[], logDT=null;
+function addLog(msg,cls){
+  logQueue.push({tick,msg,cls});
+  clearTimeout(logDT);
+  logDT=setTimeout(flushLog,80);
+}
+function flushLog(){
+  const box=document.getElementById('log-box');
+  logQueue.forEach(({tick:t,msg,cls})=>{
+    const el=document.createElement('div');
+    el.className='log-line'+(cls?' '+cls:'');
+    el.innerHTML=`<span class="ts">T+${String(t).padStart(4,'0')}</span><span class="msg">${msg}</span>`;
+    box.appendChild(el);
+  });
+  logQueue=[];
+  if(box.children.length>200) while(box.children.length>150) box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+}
+
+// COMBINATIONAL LOGIC — exact VHDL majority logic port
+function combinational(A,B,C,D){
+  const TL1=D&((A&B)|(B&C)|(A&C));
+  const TL0=D&(A^B^C);
+  const ALARM=TL1;
+  const score=D?((A&B?3:0)+(B&C?3:0)+(A&C?3:0)+(A?1:0)+(B?1:0)+(C?1:0)):0;
+  return{TL1,TL0,ALARM,score};
+}
+
+function threatInfo(TL1,TL0){
+  if(!TL1&&!TL0) return{name:'NONE',pct:0,col:'var(--text-muted)',badge:'b-none'};
+  if(!TL1&&TL0)  return{name:'LOW', pct:33,col:'var(--amber)',badge:'b-low'};
+  if(TL1&&!TL0)  return{name:'MED', pct:66,col:'#e07800',badge:'b-med'};
+  return               {name:'HIGH',pct:100,col:'var(--red)',badge:'b-high'};
+}
+
+// PRIORITY ENCODER — matches VHDL priority selection logic
+// Selects highest-indexed channel with active alarm (CH3 > CH2 > CH1 > CH0)
+function getActivePriority(){
+  for(let i=NUM_TARGETS-1;i>=0;i--){
+    const{ALARM}=combinational(targets[i].A,targets[i].B,targets[i].C,targets[i].D);
+    if(ALARM) return i;
+  }
+  return -1;
+}
+
+// SECTOR ALARM — matches VHDL ALARM_SECTOR logic
+// Active only when missile_stock=0 AND alarm=1
+function getSectorAlarm(){
+  if(missileStock>0) return null;
+  const pri=getActivePriority();
+  if(pri<0) return null;
+  const{ALARM}=combinational(targets[pri].A,targets[pri].B,targets[pri].C,targets[pri].D);
+  return ALARM?SECTOR_MAP[pri]:null;
+}
+
+// FSM STEP — matches VHDL FSM exactly
+// Key: ENGAGE fires missile if stock>0, else fires JAMMER
+function fsmStep(s,ALARM,logLabel){
+  const prev=s.state;
+  s.engagePulse=false;s.jammerPulse=false;
+  switch(s.state){
+    case 'IDLE':     s.state=ALARM?'TRACKING':'IDLE'; break;
+    case 'TRACKING': s.state=ALARM?'WARNING':'IDLE'; break;
+    case 'WARNING':
+      if(!ALARM){s.state='IDLE';s.counter=0;s.timerDone=false;}
+      else if(s.timerDone){s.state='ENGAGE';}
+      else{s.counter++;if(s.counter>=TIMER_MAX)s.timerDone=true;}
+      break;
+    case 'ENGAGE':
+      if(missileStock>0){
+        s.engagePulse=true;s.engageCount++;missileStock--;
+      } else {
+        s.jammerPulse=true;
+      }
+      s.state='INTERCEPT'; break;
+    case 'INTERCEPT':
+      s.counter=0;s.timerDone=false;s.state='IDLE'; break;
+  }
+  if(s.state!==prev&&logLabel){
+    const jam=s.jammerPulse;
+    const msgs={
+      TRACKING:[`${logLabel}: acquired -> TRACKING`,'l-info'],
+      WARNING: [`${logLabel}: ALARM -> WARNING, timer start`,'l-warn'],
+      IDLE:    [`${logLabel}: cleared -> IDLE`,''],
+      ENGAGE:  [jam?`${logLabel}: JAMMER deployed (stock=0)`:`${logLabel}: ENGAGE fired! Stock: ${missileStock}/${MISSILE_MAX}`,jam?'l-purple':'l-danger'],
+      INTERCEPT:[`${logLabel}: -> INTERCEPT`,'l-success'],
+    };
+    if(msgs[s.state]) addLog(msgs[s.state][0],msgs[s.state][1]);
+  }
+}
+
+// INPUT HELPERS
+function getPrimary(){
+  return{
+    A:document.getElementById('sw-A').checked?1:0,
+    B:document.getElementById('sw-B').checked?1:0,
+    C:document.getElementById('sw-C').checked?1:0,
+    D:document.getElementById('sw-D').checked?1:0,
+  };
+}
+function syncPrimaryToTarget0(){const{A,B,C,D}=getPrimary();targets[0].A=A;targets[0].B=B;targets[0].C=C;targets[0].D=D;}
+function setPrimaryToggles(A,B,C,D){
+  document.getElementById('sw-A').checked=!!A;
+  document.getElementById('sw-B').checked=!!B;
+  document.getElementById('sw-C').checked=!!C;
+  document.getElementById('sw-D').checked=!!D;
+  syncPrimaryToTarget0();
+}
+
+// RENDER SECTOR ALARM
+function renderSector(){
+  const active=getSectorAlarm();
+  ['N','E','S','W'].forEach(s=>{
+    const on=(active===s);
+    document.getElementById('sec-'+s).className='sector-card'+(on?' active':'');
+  });
+}
+
+// RENDER MISSILE STOCK PIPS
+function renderStock(){
+  const pips=document.getElementById('stock-pips');
+  pips.innerHTML='';
+  for(let i=0;i<MISSILE_MAX;i++){
+    const d=document.createElement('div');
+    d.className='pip'+(i<missileStock?' loaded':' empty');
+    pips.appendChild(d);
+  }
+  document.getElementById('stock-count-txt').textContent=`${missileStock}/${MISSILE_MAX}`;
+  document.getElementById('stat-stock').textContent=missileStock;
+  document.getElementById('stat-stock').className='stat-val'+(missileStock===0?' red':missileStock<=2?' amber':' green');
+  document.getElementById('reload-badge').className='reload-badge'+(missileStock===0?' show':'');
+  // RELOAD_REQ output card
+  const reloadReq=missileStock===0?1:0;
+  document.getElementById('ov-reload').textContent=reloadReq;
+  document.getElementById('out-reload').className='out-card'+(reloadReq?' active-red':'');
+  document.getElementById('stat-reload').textContent=reloadReq?'YES':'NO';
+  document.getElementById('stat-reload').className='stat-val'+(reloadReq?' red':'');
+  // stock_out card
+  document.getElementById('ov-stock').textContent=missileStock;
+  document.getElementById('out-stock').className='out-card'+(missileStock===0?' active-red':missileStock<=2?' active-amber':'');
+}
+
+// RENDER PRIMARY
+function renderPrimary(){
+  const{A,B,C,D}=getPrimary();
+  const{TL1,TL0,ALARM}=combinational(A,B,C,D);
+  const ti=threatInfo(TL1,TL0);
+
+  ['A','B','C'].forEach(k=>{
+    document.getElementById('row-'+k).className='input-row'+((k==='A'?A:k==='B'?B:C)?' active':'');
+  });
+  document.getElementById('row-D').className='input-row'+(D?' active-iff':'');
+
+  const tn=document.getElementById('threat-name');
+  tn.textContent=ti.name;tn.style.color=ti.col;
+  document.getElementById('threat-bits').textContent=`TL1=${TL1} · TL0=${TL0} · ALARM=${ALARM}`;
+  document.getElementById('tl1-bar').style.width=(TL1*100)+'%';
+  document.getElementById('tl0-bar').style.width=(TL0*100)+'%';
+  document.getElementById('alm-bar').style.width=(ALARM*100)+'%';
+  document.getElementById('tl1-v').textContent=TL1;
+  document.getElementById('tl0-v').textContent=TL0;
+  document.getElementById('alm-v').textContent=ALARM;
+
+  setOutCard('out-tl1','ov-tl1',TL1,TL1?'active-red':'');
+  setOutCard('out-tl0','ov-tl0',TL0,TL0?'active-amber':'');
+  setOutCard('out-eng','ov-eng',pEngagePulse?1:0,pEngagePulse?'active-green':'');
+  document.getElementById('ov-eng-count').textContent=`total: ${pEngageCount}`;
+  setOutCard('out-jam','ov-jam',pJammerPulse?1:0,pJammerPulse?'active-purple':'');
+
+  let evalStr='';
+  if(!D){evalStr='IFF=0 -> suppressed (friendly)';}
+  else{
+    const pairs=[];
+    if(A&B)pairs.push('AB');if(B&C)pairs.push('BC');if(A&C)pairs.push('AC');
+    evalStr=`TL1=${TL1} [${pairs.length?pairs.join('+'):'no pairs'}] · TL0=${TL0} [XOR=${A^B^C}]`;
+    if(missileStock===0) evalStr+=' · JAMMER MODE';
+  }
+  document.getElementById('expr-eval').textContent=evalStr;
+
+  // FSM highlight — ENGAGE node turns purple when jammer fires
+  const stateMap={
+    IDLE:'s-idle',TRACKING:'s-active',WARNING:'s-warning',
+    ENGAGE:pJammerPulse?'s-jammer':'s-engage',INTERCEPT:'s-intercept'
+  };
+  ['IDLE','TRACKING','WARNING','ENGAGE','INTERCEPT'].forEach(n=>{
+    document.getElementById('fsm-'+n).className='fsm-node'+(pState===n?' '+stateMap[n]:'');
+  });
+
+  const pct=pState==='WARNING'?Math.round((pCounter/TIMER_MAX)*100):(pState==='ENGAGE'||pState==='INTERCEPT')?100:0;
+  const tf=document.getElementById('timer-fill');
+  tf.style.width=pct+'%';
+  tf.className='timer-bar-fill'+(pct===100?' full':'');
+  document.getElementById('timer-txt').textContent=
+    pState==='WARNING'?`${pCounter}/${TIMER_MAX} (${pct}%)`:
+    (pState==='ENGAGE'||pState==='INTERCEPT')?'COMPLETE':'idle';
+}
+
+function setOutCard(cId,vId,val,cls){
+  document.getElementById(cId).className='out-card'+(cls?' '+cls:'');
+  document.getElementById(vId).textContent=val;
+}
+
+// RENDER TARGETS
+function renderTargets(){
+  const grid=document.getElementById('targets-grid');
+  grid.innerHTML='';
+  targets.forEach((t,i)=>{
+    const{TL1,TL0,score}=combinational(t.A,t.B,t.C,t.D);
+    const ti=threatInfo(TL1,TL0);
+    const maxScore=12;
+    const scorePct=Math.round((score/maxScore)*100);
+    const scoreColor=score===0?'var(--text-muted)':score<5?'var(--amber)':score<9?'#e07800':'var(--red)';
+    let cardClass='target-card';
+    if(i===0) cardClass+=' tgt-selected';
+    else if(t.jammerPulse) cardClass+=' tgt-jammer';
+    else if(t.state==='ENGAGE') cardClass+=' tgt-engaging';
+    else if(ti.name==='HIGH') cardClass+=' tgt-high';
+    else if(ti.name!=='NONE') cardClass+=' tgt-threat';
+
+    const bitsHtml=['A','B','C','D'].map(b=>{
+      const on=t[b];
+      return `<div class="tgt-bit ${on?(b==='D'?'on-iff':'on'):''}" onclick="toggleTargetBit(${i},'${b}')">${b}<span>${on}</span></div>`;
+    }).join('');
+
+    const fsmShort={IDLE:'IDLE',TRACKING:'TRK',WARNING:`WRN ${t.counter}/${TIMER_MAX}`,ENGAGE:'ENG!',INTERCEPT:'INT'};
+    const sector=SECTOR_MAP[i];
+    const jamBadge=t.jammerPulse?`<div class="tgt-badge b-jam">JAM</div>`:'';
+    grid.innerHTML+=`
+      <div class="${cardClass}">
+        <div class="tgt-header">
+          <div class="tgt-id">TGT-${i+1}</div>
+          <div class="tgt-badges">
+            <div class="tgt-badge">${sector}</div>
+            <div class="tgt-badge ${ti.badge}">${ti.name}</div>
+            ${jamBadge}
+          </div>
+        </div>
+        <div class="tgt-toggles">${bitsHtml}</div>
+        <div class="tgt-score-label"><span>SCORE</span><span style="color:${scoreColor}">${score}/${maxScore}</span></div>
+        <div class="tgt-score-bar"><div class="tgt-score-fill" style="width:${scorePct}%;background:${scoreColor}"></div></div>
+        <div class="tgt-score-label" style="margin-top:2px;"><span>FSM</span><span style="color:var(--text-dim)">${fsmShort[t.state]}</span></div>
+        <div class="tgt-engage-count"><span>ENGAGEMENTS</span><span>${t.engageCount}</span></div>
+      </div>`;
+  });
+}
+
+function toggleTargetBit(idx,bit){
+  if(idx===0){
+    const sw=document.getElementById('sw-'+bit);
+    sw.checked=!sw.checked;
+    syncPrimaryToTarget0();onInputChange();return;
+  }
+  targets[idx][bit]^=1;
+  const{TL1,TL0}=combinational(targets[idx].A,targets[idx].B,targets[idx].C,targets[idx].D);
+  addLog(`TGT-${idx+1}: ${bit}=${targets[idx][bit]} -> TL1=${TL1} TL0=${TL0}`,'');
+  renderTargets();renderPriority();renderSector();
+}
+
+// PRIORITY LIST
+function renderPriority(){
+  const list=document.getElementById('priority-list');
+  const scored=targets.map((t,i)=>{
+    const{TL1,TL0,score}=combinational(t.A,t.B,t.C,t.D);
+    return{i,score,TL1,TL0,state:t.state,engageCount:t.engageCount,jammerPulse:t.jammerPulse};
+  }).sort((a,b)=>b.score-a.score);
+  list.innerHTML=scored.map((s,rank)=>{
+    const cls=s.jammerPulse?'priority-row p-jammer':s.state==='ENGAGE'?'priority-row p-active':'priority-row';
+    const stLabel=s.jammerPulse?'<span class="pr-jammer">JAMMER</span>':
+                  s.state==='ENGAGE'?'<span class="pr-engage">ENGAGING</span>':
+                  `<span class="pr-state">${s.state}</span>`;
+    return `<div class="${cls}">
+      <span class="pr-rank">#${rank+1}</span>
+      <span class="pr-id">TGT-${s.i+1}(${SECTOR_MAP[s.i]})</span>
+      <span class="pr-score">S:${s.score}</span>
+      <span class="pr-tl">TL1=${s.TL1} TL0=${s.TL0}</span>
+      ${stLabel}
+      <span class="pr-count">x${s.engageCount}</span>
+    </div>`;
+  }).join('');
+}
+
+// STATS
+function renderStats(){
+  const activeThreats=targets.filter(t=>combinational(t.A,t.B,t.C,t.D).ALARM).length;
+  document.getElementById('stat-eng').textContent=totalEngagements;
+  document.getElementById('stat-jam').textContent=totalJammerFires;
+  document.getElementById('stat-thr').textContent=activeThreats;
+  document.getElementById('stat-uptime').textContent=tick;
+}
+
+// RADAR
+let sweepAngle=0;
+const SECTOR_ANGLES={N:-Math.PI/2,E:0,S:Math.PI/2,W:Math.PI};
+function drawRadar(){
+  const canvas=document.getElementById('radar');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,R=W/2-6;
+  ctx.clearRect(0,0,W,H);
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.fillStyle='#05100d';ctx.fill();
+  ctx.strokeStyle='rgba(0,200,160,0.2)';ctx.lineWidth=1;ctx.stroke();
+
+  const sAlarm=getSectorAlarm();
+  // Compass labels
+  [[  'N',cx,cy-R+14],[  'S',cx,cy+R-6],[  'E',cx+R-10,cy+4],[  'W',cx-R+10,cy+4]].forEach(([l,x,y])=>{
+    ctx.font=`9px 'Share Tech Mono'`;ctx.textAlign='center';
+    ctx.fillStyle=sAlarm===l?'rgba(240,160,32,0.9)':'rgba(0,200,160,0.3)';
+    ctx.fillText(l,x,y);
+  });
+  [0.25,0.5,0.75,1].forEach(r=>{
+    ctx.beginPath();ctx.arc(cx,cy,R*r,0,Math.PI*2);
+    ctx.strokeStyle='rgba(0,200,160,0.1)';ctx.lineWidth=0.5;ctx.stroke();
+  });
+  ctx.strokeStyle='rgba(0,200,160,0.1)';ctx.lineWidth=0.5;
+  ctx.beginPath();ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-R,cy);ctx.lineTo(cx+R,cy);ctx.stroke();
+
+  // Sweep
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(sweepAngle);
+  const g=ctx.createLinearGradient(0,0,R,0);
+  g.addColorStop(0,'rgba(0,200,160,0.3)');g.addColorStop(1,'rgba(0,200,160,0)');
+  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,-0.4,0,false);ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R,0);
+  ctx.strokeStyle='rgba(0,200,160,0.8)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+
+  // Target blips
+  targets.forEach((t,i)=>{
+    const{TL1,TL0,ALARM}=combinational(t.A,t.B,t.C,t.D);
+    const bx=cx+Math.cos(t.angle)*R*t.dist;
+    const by=cy+Math.sin(t.angle)*R*t.dist;
+    if(ALARM){
+      ctx.beginPath();ctx.arc(bx,by,8,0,Math.PI*2);
+      ctx.fillStyle=TL1&&TL0?'rgba(224,48,48,0.15)':TL1?'rgba(224,120,0,0.15)':'rgba(240,160,32,0.15)';
+      ctx.fill();
+    }
+    if(t.jammerPulse){
+      ctx.beginPath();ctx.arc(bx,by,13,0,Math.PI*2);
+      ctx.strokeStyle='rgba(160,96,255,0.7)';ctx.lineWidth=1.5;ctx.stroke();
+    }
+    const dotColor=!t.D?'rgba(0,200,160,0.5)':
+      t.jammerPulse?'#a060ff':(TL1&&TL0)?'#e03030':TL1?'#e07800':TL0?'#f0a020':'rgba(0,200,160,0.7)';
+    ctx.beginPath();ctx.arc(bx,by,3,0,Math.PI*2);
+    ctx.fillStyle=dotColor;
+    if(ALARM||t.jammerPulse){ctx.shadowColor=dotColor;ctx.shadowBlur=6;}
+    ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle=dotColor;ctx.font=`9px 'Share Tech Mono'`;ctx.textAlign='left';
+    ctx.fillText(`T${i+1}(${SECTOR_MAP[i]})`,bx+5,by-4);
+    if(t.state==='ENGAGE'||(t.state==='WARNING'&&t.timerDone)){
+      ctx.beginPath();ctx.arc(bx,by,10,0,Math.PI*2);
+      ctx.strokeStyle='rgba(224,48,48,0.6)';ctx.lineWidth=1;ctx.stroke();
+    }
+  });
+
+  // Sector alarm dashed line on radar
+  if(sAlarm){
+    const sa=SECTOR_ANGLES[sAlarm];
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(sa);
+    ctx.beginPath();ctx.moveTo(R*0.25,0);ctx.lineTo(R*0.9,0);
+    ctx.strokeStyle='rgba(240,160,32,0.7)';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+  }
+  ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fillStyle='var(--green)';ctx.fill();
+  sweepAngle=(sweepAngle+0.04)%(Math.PI*2);
+}
+
+// CLOCK TICK
+function clockTick(){
+  if(paused) return;
+  tick++;
+  document.getElementById('clock-hdr').textContent='T+'+String(tick).padStart(4,'0');
+  syncPrimaryToTarget0();
+
+  const{A,B,C,D}=getPrimary();
+  const{ALARM}=combinational(A,B,C,D);
+
+  // Primary FSM
+  const prevP=pState;
+  pEngagePulse=false;pJammerPulse=false;
+  switch(pState){
+    case 'IDLE':     pState=ALARM?'TRACKING':'IDLE'; break;
+    case 'TRACKING': pState=ALARM?'WARNING':'IDLE'; break;
+    case 'WARNING':
+      if(!ALARM){pState='IDLE';pCounter=0;pTimerDone=false;}
+      else if(pTimerDone){pState='ENGAGE';}
+      else{pCounter++;if(pCounter>=TIMER_MAX)pTimerDone=true;}
+      break;
+    case 'ENGAGE':
+      if(missileStock>0){
+        pEngagePulse=true;pEngageCount++;totalEngagements++;missileStock--;
+      } else {
+        pJammerPulse=true;totalJammerFires++;
+      }
+      pState='INTERCEPT'; break;
+    case 'INTERCEPT': pCounter=0;pTimerDone=false;pState='IDLE'; break;
+  }
+  if(pState!==prevP){
+    const jam=pJammerPulse;
+    const msgs={
+      TRACKING:['TGT-1: acquired -> TRACKING','l-info'],
+      WARNING: ['TGT-1: ALARM -> WARNING','l-warn'],
+      IDLE:    ['TGT-1: cleared -> IDLE',''],
+      ENGAGE:  [jam?'TGT-1: JAMMER deployed (stock=0)':'TGT-1: ENGAGE fired! Stock: '+missileStock+'/'+MISSILE_MAX,jam?'l-purple':'l-danger'],
+      INTERCEPT:['TGT-1: -> INTERCEPT','l-success'],
+    };
+    if(msgs[pState]) addLog(msgs[pState][0],msgs[pState][1]);
+  }
+
+  // Channels 1-3 FSMs
+  for(let i=1;i<NUM_TARGETS;i++){
+    const t=targets[i];
+    const{ALARM:A2}=combinational(t.A,t.B,t.C,t.D);
+    fsmStep(t,A2,'TGT-'+(i+1));
+    if(t.engagePulse) totalEngagements++;
+    if(t.jammerPulse) totalJammerFires++;
+  }
+
+  renderPrimary();renderTargets();renderPriority();renderStats();renderStock();renderSector();drawRadar();
+
+  const anyThreat=targets.some(t=>combinational(t.A,t.B,t.C,t.D).ALARM);
+  const anyJam=pJammerPulse||targets.some(t=>t.jammerPulse);
+  document.getElementById('sys-state-hdr').textContent=anyJam?'JAMMER ACTIVE':anyThreat?'THREAT DETECTED':'SYSTEM ONLINE';
+  document.getElementById('pulse-dot').style.background=anyJam?'var(--purple)':anyThreat?'var(--red)':'var(--green)';
+}
+
+// INPUT CHANGE
+let inputDT=null;
+function onInputChange(){
+  syncPrimaryToTarget0();
+  clearTimeout(inputDT);
+  inputDT=setTimeout(()=>{
+    const{A,B,C,D}=getPrimary();
+    const{TL1,TL0}=combinational(A,B,C,D);
+    if(D){
+      const c=[];if(A)c.push('A');if(B)c.push('B');if(C)c.push('C');
+      if(c.length) addLog(`TGT-1: [${c.join(',')}] D=1 -> TL1=${TL1} TL0=${TL0}`,TL1?'l-warn':'');
+    } else {
+      addLog('TGT-1: IFF=0 -- friendly, suppressed','');
+    }
+  },150);
+  renderPrimary();renderTargets();renderPriority();renderSector();
+}
+['sw-A','sw-B','sw-C','sw-D'].forEach(id=>document.getElementById(id).addEventListener('change',onInputChange));
+
+// PAUSE
+function togglePause(){
+  paused=!paused;
+  const btn=document.getElementById('pause-btn');
+  btn.textContent=paused?'&#9654; RESUME':'&#9208; PAUSE';
+  btn.className='tb-btn'+(paused?' active':'');
+  document.getElementById('pulse-dot').className='pulse'+(paused?' paused':'');
+  addLog(paused?'System PAUSED':'System RESUMED',paused?'l-warn':'l-success');
+}
+
+// SPEED
+function updateSpeed(val){
+  CLK_MS=SPEED_MAP[val];
+  document.getElementById('speed-label').textContent=SPEED_LABELS[val];
+  clearInterval(clockInterval);
+  clockInterval=setInterval(clockTick,CLK_MS);
+}
+
+// SCENARIOS — updated with stock depletion + jammer
+function loadScenario(key){
+  if(!key) return;
+  hardReset();
+  document.getElementById('scenario-select').value='';
+  const S={
+    friendly:()=>{
+      addLog('SCENARIO: Friendly fly-by (D=0) -- IFF gate verification','l-info');
+      setPrimaryToggles(1,1,1,0);
+    },
+    retreat:()=>{
+      addLog('SCENARIO: Foe retreat -- aborts before timer','l-warn');
+      setPrimaryToggles(1,1,1,1);
+      setTimeout(()=>{if(!paused){setPrimaryToggles(0,0,0,0);addLog('SCENARIO: Target retreated','l-success');}},TIMER_MAX*CLK_MS*0.55);
+    },
+    engage:()=>{
+      addLog('SCENARIO: Full engagement -- foe persists through timer','l-danger');
+      setPrimaryToggles(1,1,1,1);
+    },
+    stock_out:()=>{
+      // Mirrors testbench sequence: drain 5 missiles, then JAMMER fires on 6th threat
+      addLog('SCENARIO: Stock depletion -- 5 missiles then JAMMER active','l-warn');
+      addLog('Hold inputs: each ENGAGE cycle costs 1 missile. At 0, JAMMER fires.','');
+      missileStock=5;
+      setPrimaryToggles(1,1,1,1);
+    },
+    multi:()=>{
+      addLog('SCENARIO: Multi-target -- 3 simultaneous foes','l-warn');
+      setPrimaryToggles(1,1,1,1);
+      targets[1].A=1;targets[1].B=1;targets[1].C=0;targets[1].D=1;
+      targets[2].A=0;targets[2].B=1;targets[2].C=1;targets[2].D=1;
+      targets[3].A=1;targets[3].B=0;targets[3].C=0;targets[3].D=1;
+      renderTargets();renderPriority();
+    },
+    salvo:()=>{
+      addLog('SCENARIO: Salvo attack -- all 4 channels HIGH','l-danger');
+      setPrimaryToggles(1,1,1,1);
+      [1,2,3].forEach(i=>{targets[i].A=1;targets[i].B=1;targets[i].C=1;targets[i].D=1;});
+      renderTargets();renderPriority();
+    },
+  };
+  if(S[key]) S[key]();
+}
+
+// EXPORT
+function exportLog(){
+  const lines=Array.from(document.getElementById('log-box').children).map(el=>el.textContent).join('\n');
+  const hdr=`SENTINEL v3.1 - UART Event Log\nGenerated: ${new Date().toISOString()}\nUptime: T+${String(tick).padStart(4,'0')} | Engagements: ${totalEngagements} | Jammer fires: ${totalJammerFires} | Stock: ${missileStock}/${MISSILE_MAX}\n${'-'.repeat(60)}\n`;
+  const blob=new Blob([hdr+lines],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`sentinel_log_T${String(tick).padStart(4,'0')}.txt`;
+  a.click();
+  addLog('Log exported','l-success');
+}
+
+// RESET
+function hardReset(){
+  pState='IDLE';pCounter=0;pTimerDone=false;pEngagePulse=false;pJammerPulse=false;pEngageCount=0;
+  totalEngagements=0;totalJammerFires=0;tick=0;missileStock=MISSILE_MAX;
+  targets=makeTargets();
+  ['sw-A','sw-B','sw-C','sw-D'].forEach(id=>document.getElementById(id).checked=false);
+  document.getElementById('log-box').innerHTML='';
+  addLog('System reset -- missile stock restored to '+MISSILE_MAX+', all channels cleared','l-success');
+  renderPrimary();renderTargets();renderPriority();renderStats();renderStock();renderSector();drawRadar();
+}
+
+// BOOT
+addLog('SENTINEL v3.1 online -- JAMMER / RELOAD_REQ / ALARM_SECTOR active','l-success');
+addLog('Missile stock: '+MISSILE_MAX+'/'+MISSILE_MAX+' | FSM ready | Boolean engine armed','');
+renderPrimary();renderTargets();renderPriority();renderStats();renderStock();renderSector();drawRadar();
+clockInterval=setInterval(clockTick,CLK_MS);
+setInterval(drawRadar,30);
+</script>
+</body>
+</html>
